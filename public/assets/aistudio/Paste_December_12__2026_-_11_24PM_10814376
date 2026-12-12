@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cosmos 3D — Deep Space & Universe Explorer</title>
+  <style>
+    :root {
+      --bg: #03050a;
+      --panel: rgba(10, 15, 28, 0.84);
+      --border: rgba(86, 194, 255, 0.25);
+      --cyan: #38bdf8;
+      --gold: #fbbf24;
+      --purple: #a855f7;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Top HUD */
+    .top-hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .brand-badge {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover, button:active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.18);
+    }
+
+    button.active {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    /* Region Switcher Bar */
+    .region-bar {
+      position: fixed;
+      top: 58px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .region-bar::-webkit-scrollbar { display: none; }
+
+    .region-btn {
+      white-space: nowrap;
+      padding: 7px 14px;
+      font-size: 12px;
+    }
+
+    /* Bottom Controls */
+    .bottom-controls {
+      position: fixed;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .speed-box {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    input[type="range"] {
+      width: 90px;
+      accent-color: var(--cyan);
+    }
+
+    /* Info Drawer */
+    .drawer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      background: rgba(8, 12, 24, 0.94);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      padding: 18px;
+      max-height: 75vh;
+      overflow-y: auto;
+      transform: translateY(105%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .drawer.open {
+      transform: translateY(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .drawer-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .drawer-type {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 10px;
+      border-radius: 12px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .desc-text {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+
+    /* AI Chat inside Drawer */
+    .ai-box {
+      margin-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 12px;
+    }
+
+    .ai-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .ai-input-row input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 9px 14px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .ai-response {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      padding: 10px 12px;
+      border-radius: 12px;
+      display: none;
+    }
+
+    /* Live Feed Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(2, 4, 10, 0.85);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal.open { display: flex; }
+
+    .modal-card {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+      padding: 18px;
+    }
+
+    .warp-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(168,85,247,0.15) 0%, rgba(56,189,248,0.85) 100%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .warp-overlay.active { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+  <div class="warp-overlay" id="warp-overlay"></div>
+
+  <!-- Top HUD -->
+  <div class="top-hud">
+    <div class="brand-badge">
+      <span class="dot-live"></span>
+      <span>COSMOS 3D</span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-live-feed">🌐 Live Space Feed</button>
+      <button id="btn-reset">⟲ Reset</button>
+    </div>
+  </div>
+
+  <!-- Cosmic Region Selector -->
+  <div class="region-bar" id="region-bar">
+    <button class="region-btn active" data-region="solar">☀️ Solar System</button>
+    <button class="region-btn" data-region="exoplanets">🪐 Exoplanets & Stars</button>
+    <button class="region-btn" data-region="exotic">🕳️ Black Hole & Pulsar</button>
+    <button class="region-btn" data-region="wormhole">🌀 Wormhole Portal</button>
+    <button class="region-btn" data-region="universe">🌌 Galaxies & Universe</button>
+  </div>
+
+  <!-- Bottom Simulation Controls -->
+  <div class="bottom-controls">
+    <div class="speed-box">
+      <button id="btn-play" style="padding:4px 10px;">⏸</button>
+      <span>Speed</span>
+      <input type="range" id="speed-slider" min="0" max="5" step="0.1" value="1" />
+    </div>
+    <button id="btn-orbits" class="active">Orbits: ON</button>
+  </div>
+
+  <!-- Object Details & AI Chat Drawer -->
+  <div class="drawer" id="info-drawer">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-type" id="obj-type">PLANET</div>
+        <div class="drawer-title" id="obj-name">Earth</div>
+      </div>
+      <button id="btn-close-drawer">✕</button>
+    </div>
+
+    <p class="desc-text" id="obj-desc">Our home world.</p>
+
+    <div id="wormhole-action" style="display:none; margin-bottom:12px;">
+      <button id="btn-jump-wormhole" style="width:100%; background:linear-gradient(90deg,#7e22ce,#0284c7); border:none; padding:12px; font-size:13px;">
+        🚀 Enter Wormhole & Warp Jump
+      </button>
+    </div>
+
+    <div class="stats-grid" id="obj-stats"></div>
+
+    <div class="ai-box">
+      <div style="font-size:12px; font-weight:700; color:var(--cyan);">
+        🔭 Ask AI Astrophysicist (Live Web Grounded)
+      </div>
+      <div class="ai-input-row">
+        <input type="text" id="ai-question" placeholder="Ask about gravity, latest JWST news..." />
+        <button id="btn-ask-ai">Ask</button>
+      </div>
+      <div class="ai-response" id="ai-response"></div>
+    </div>
+  </div>
+
+  <!-- Live Space News Modal -->
+  <div class="modal" id="live-modal">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="font-size:16px; color:var(--cyan);">🌐 Live Space & NASA Discoveries</h3>
+        <button id="btn-close-modal">✕</button>
+      </div>
+      <div id="live-feed-content" style="font-size:13px; line-height:1.6; color:#cbd5e1;">
+        Loading live astronomical updates...
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js & OrbitControls via CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ==========================================
+    // 1. GEMINI API CONFIG (LIVE INTERNET SEARCH)
+    // ==========================================
+    const GEMINI_API_KEY = ""; // <-- Paste your Google AI Studio API Key here
+
+    async function askGeminiWithSearch(promptText) {
+      if (!GEMINI_API_KEY) {
+        return "⚠️ Please add your Gemini API Key inside the code (GEMINI_API_KEY) to enable live internet search and AI answers.";
+      }
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            tools: [{ google_search: {} }]
+          })
+        });
+        const data = await response.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response received from Gemini.";
+      } catch (err) {
+        return "Network error while connecting to live space data: " + err.message;
+      }
+    }
+
+    // ==========================================
+    // 2. THREE.JS SCENE SETUP
+    // ==========================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x03050a, 0.00045);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 4000);
+    camera.position.set(0, 45, 95);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxDistance = 600;
+    controls.minDistance = 4;
+
+    // Ambient & Point Lights
+    const ambientLight = new THREE.AmbientLight(0x334155, 1.4);
+    scene.add(ambientLight);
+    const sunLight = new THREE.PointLight(0xffffff, 3.2, 600);
+    scene.add(sunLight);
+
+    // Deep Starfield Background
+    function createStarfield() {
+      const geo = new THREE.BufferGeometry();
+      const count = 4500;
+      const pos = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const palette = [0xffffff, 0x93c5fd, 0xfde68a, 0xfca5a5];
+
+      for (let i = 0; i < count; i++) {
+        const r = 400 + Math.random() * 1400;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+        pos[i * 3 + 2] = r * Math.cos(phi);
+
+        const c = new THREE.Color(palette[Math.floor(Math.random() * palette.length)]);
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const mat = new THREE.PointsMaterial({ size: 1.8, vertexColors: true, transparent: true, opacity: 0.85 });
+      scene.add(new THREE.Points(geo, mat));
+    }
+    createStarfield();
+
+    // ==========================================
+    // 3. COSMIC DATA & OBJECT BUILDERS
+    // ==========================================
+    let currentRegion = 'solar';
+    let regionGroup = new THREE.Group();
+    scene.add(regionGroup);
+
+    let interactiveObjects = [];
+    let animatedItems = [];
+    let orbitLines = [];
+    let showOrbits = true;
+    let isPlaying = true;
+    let simSpeed = 1;
+    let selectedMesh = null;
+
+    function clearRegion() {
+      scene.remove(regionGroup);
+      regionGroup = new THREE.Group();
+      scene.add(regionGroup);
+      interactiveObjects = [];
+      animatedItems = [];
+      orbitLines = [];
+      selectedMesh = null;
+      closeDrawer();
+    }
+
+    function createPlanetMesh(radius, colorHex, emissiveHex = 0x000000) {
+      const geo = new THREE.SphereGeometry(radius, 32, 32);
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        emissive: emissiveHex,
+        emissiveIntensity: emissiveHex ? 0.8 : 0.05,
+        roughness: 0.65,
+        metalness: 0.1
+      });
+      return new THREE.Mesh(geo, mat);
+    }
+
+    // --- REGION 1: SOLAR SYSTEM ---
+    function buildSolarSystem() {
+      clearRegion();
+      sunLight.intensity = 3.5;
+
+      // Sun
+      const sun = createPlanetMesh(7, 0xfbbf24, 0xf59e0b);
+      sun.userData = {
+        name: "The Sun",
+        type: "G-Type Main-Sequence Star",
+        desc: "The heart of our Solar System, containing 99.86% of its total mass and powering life on Earth via nuclear fusion.",
+        stats: { "Diameter": "1.39 Million km", "Surface Temp": "5,500 °C", "Core Temp": "15 Million °C", "Age": "4.6 Billion Yrs" }
+      };
+      regionGroup.add(sun);
+      interactiveObjects.push(sun);
+
+      const planets = [
+        { name: "Mercury", r: 1.1, dist: 14, speed: 0.025, color: 0x9ca3af, type: "Terrestrial Planet", desc: "Smallest and innermost planet with extreme temperature swings.", stats: { "Distance": "0.39 AU", "Day Length": "58.6 Earth days", "Gravity": "3.7 m/s²", "Moons": "0" } },
+        { name: "Venus", r: 1.7, dist: 20, speed: 0.018, color: 0xfde047, type: "Terrestrial Planet", desc: "Shrouded in thick sulfuric acid clouds with a runaway greenhouse effect.", stats: { "Distance": "0.72 AU", "Surface Temp": "465 °C", "Gravity": "8.87 m/s²", "Moons": "0" } },
+        { name: "Earth", r: 1.9, dist: 28, speed: 0.013, color: 0x38bdf8, type: "Oceanic World", desc: "The only known astronomical object harboring life, with 71% liquid water coverage.", stats: { "Distance": "1.00 AU", "Surface Temp": "15 °C", "Gravity": "9.8 m/s²", "Moons": "1 (Luna)" } },
+        { name: "Mars", r: 1.4, dist: 36, speed: 0.010, color: 0xef4444, type: "Terrestrial Planet", desc: "Home to Olympus Mons, the tallest volcano in the Solar System.", stats: { "Distance": "1.52 AU", "Surface Temp": "-65 °C", "Gravity": "3.71 m/s²", "Moons": "2" } },
+        { name: "Jupiter", r: 4.2, dist: 50, speed: 0.006, color: 0xd97706, type: "Gas Giant", desc: "Largest planet in our Solar System, famous for its centuries-old Great Red Spot storm.", stats: { "Distance": "5.20 AU", "Mass": "318 Earths", "Gravity": "24.79 m/s²", "Moons": "95" } },
+        { name: "Saturn", r: 3.6, dist: 66, speed: 0.0045, color: 0xfcd34d, ring: true, type: "Gas Giant", desc: "Adorned with a dazzling system of icy rings spanning over 280,000 km.", stats: { "Distance": "9.58 AU", "Mass": "95 Earths", "Gravity": "10.44 m/s²", "Moons": "146" } },
+        { name: "Uranus", r: 2.5, dist: 80, speed: 0.003, color: 0x67e8f9, type: "Ice Giant", desc: "Rotates nearly on its side at a 98-degree axial tilt.", stats: { "Distance": "19.2 AU", "Surface Temp": "-224 °C", "Gravity": "8.69 m/s²", "Moons": "28" } },
+        { name: "Neptune", r: 2.4, dist: 94, speed: 0.0022, color: 0x3b82f6, type: "Ice Giant", desc: "Supersonic winds whip methane clouds across this deep blue ice giant.", stats: { "Distance": "30.1 AU", "Wind Speed": "2,100 km/h", "Gravity": "11.15 m/s²", "Moons": "16" } }
+      ];
+
+      planets.forEach((p, idx) => {
+        const mesh = createPlanetMesh(p.r, p.color);
+        mesh.userData = { name: p.name, type: p.type, desc: p.desc, stats: p.stats };
+
+        if (p.ring) {
+          const rGeo = new THREE.RingGeometry(p.r * 1.35, p.r * 2.2, 48);
+          const rMat = new THREE.MeshBasicMaterial({ color: 0xe5e7eb, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
+          const ring = new THREE.Mesh(rGeo, rMat);
+          ring.rotation.x = Math.PI / 2.3;
+          mesh.add(ring);
+        }
+
+        // Orbit Path
+        const curve = new THREE.EllipseCurve(0, 0, p.dist, p.dist);
+        const pts = curve.getPoints(90).map(pt => new THREE.Vector3(pt.x, 0, pt.y));
+        const oGeo = new THREE.BufferGeometry().setFromPoints(pts);
+        const oMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25 });
+        const line = new THREE.Line(oGeo, oMat);
+        line.visible = showOrbits;
+        regionGroup.add(line);
+        orbitLines.push(line);
+
+        regionGroup.add(mesh);
+        interactiveObjects.push(mesh);
+        animatedItems.push({ mesh, dist: p.dist, angle: idx * 0.9, speed: p.speed, rotSpeed: 0.015 });
+      });
+
+      camera.position.set(0, 50, 110);
+      controls.target.set(0, 0, 0);
+    }
+
+    // --- REGION 2: EXOPLANETS & GIANT STARS ---
+    function buildExoplanets() {
+      clearRegion();
+      sunLight.intensity = 2.5;
+
+      const objects = [
+        { name: "Betelgeuse", x: -45, y: 8, z: -20, r: 9, color: 0xff4500, emissive: 0xdc2626, type: "Red Supergiant Star", desc: "A colossal aging star in Orion nearing the end of its life; if placed at our Sun, it would engulf Jupiter.", stats: { "Distance": "642 Light Years", "Radius": "~764 Suns", "Temp": "3,500 K", "Fate": "Type II Supernova" } },
+        { name: "Sirius A", x: 35, y: 12, z: -25, r: 4.5, color: 0xbae6fd, emissive: 0x38bdf8, type: "Binary Main-Sequence Star", desc: "The brightest star in Earth's night sky, twice as massive as the Sun.", stats: { "Distance": "8.6 Light Years", "Luminosity": "25.4 Suns", "Surface Temp": "9,940 K", "Constellation": "Canis Major" } },
+        { name: "Kepler-452b", x: -12, y: -4, z: 18, r: 2.3, color: 0x10b981, emissive: 0x064e3b, type: "Super-Earth Exoplanet", desc: "Often called 'Earth's older cousin', orbiting inside the habitable zone of a Sun-like star.", stats: { "Distance": "1,402 Light Years", "Orbital Period": "385 Days", "Radius": "1.63 Earths", "Zone": "Habitable" } },
+        { name: "TRAPPIST-1e", x: 14, y: -6, z: 22, r: 1.7, color: 0x06b6d4, emissive: 0x164e63, type: "Rocky Habitable Exoplanet", desc: "One of seven Earth-sized worlds orbiting an ultra-cool red dwarf star, prime target for JWST.", stats: { "Distance": "40 Light Years", "Orbital Period": "6.1 Days", "Composition": "Iron-rich Rocky", "Atmosphere": "Studied by JWST" } },
+        { name: "WASP-12b", x: 0, y: 4, z: -5, r: 3.4, color: 0xf43f5e, emissive: 0x881337, type: "Ultra-Hot Jupiter", desc: "So close to its star that tidal forces stretch it into an egg shape while stripping its atmosphere.", stats: { "Distance": "1,410 Light Years", "Surface Temp": "2,250 °C", "Orbital Period": "1.09 Days", "Shape": "Tidally Distorted" } }
+      ];
+
+      objects.forEach(o => {
+        const m = createPlanetMesh(o.r, o.color, o.emissive);
+        m.position.set(o.x, o.y, o.z);
+        m.userData = { name: o.name, type: o.type, desc: o.desc, stats: o.stats };
+        regionGroup.add(m);
+        interactiveObjects.push(m);
+        animatedItems.push({ mesh: m, rotSpeed: 0.008 });
+      });
+
+      camera.position.set(0, 20, 75);
+      controls.target.set(0, 0, 0);
+    }
+
+    // --- REGION 3: BLACK HOLE & PULSAR ---
+    function buildExoticObjects() {
+      clearRegion();
+
+      // 1. Supermassive Black Hole
+      const bhGroup = new THREE.Group();
+      bhGroup.position.set(-24, 0, 0);
+
+      const horizon = new THREE.Mesh(
+        new THREE.SphereGeometry(5.5, 40, 40),
+        new THREE.MeshBasicMaterial({ color: 0x000000 })
+      );
+      horizon.userData = {
+        name: "Sagittarius A* / Gargantua",
+        type: "Supermassive Black Hole",
+        desc: "A region of spacetime where gravity is so intense that nothing—not even light—can escape past the event horizon.",
+        stats: { "Mass": "4.3 Million Suns", "Event Horizon": "12.7 Million km", "Time Dilation": "Extreme near Photon Ring", "Disk Temp": "Millions of °C" }
+      };
+      bhGroup.add(horizon);
+      interactiveObjects.push(horizon);
+
+      // Photon Ring & Accretion Disk
+      const photonRing = new THREE.Mesh(
+        new THREE.RingGeometry(5.6, 6.2, 64),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide })
+      );
+      bhGroup.add(photonRing);
+
+      const disk = new THREE.Mesh(
+        new THREE.RingGeometry(6.5, 19, 64),
+        new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      disk.rotation.x = Math.PI / 2.4;
+      bhGroup.add(disk);
+
+      // Gravitational Lensing Halo
+      const halo = new THREE.Mesh(
+        new THREE.RingGeometry(6.3, 14, 64),
+        new THREE.MeshBasicMaterial({ color: 0xfdba74, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+      );
+      bhGroup.add(halo);
+
+      regionGroup.add(bhGroup);
+      animatedItems.push({ mesh: disk, rotSpeed: 0.04, axis: 'z' });
+
+      // 2. Magnetized Pulsar Star
+      const pulsarGroup = new THREE.Group();
+      pulsarGroup.position.set(28, 2, -6);
+
+      const neutronCore = new THREE.Mesh(
+        new THREE.SphereGeometry(2.2, 32, 32),
+        new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+      );
+      neutronCore.userData = {
+        name: "Crab Pulsar (PSR B0531+21)",
+        type: "Millisecond Magnetized Neutron Star",
+        desc: "A city-sized collapsed stellar core spinning 30 times per second, sweeping twin beams of gamma and radio radiation like a cosmic lighthouse.",
+        stats: { "Diameter": "~20 km", "Spin Rate": "30.2 Rotations/sec", "Magnetic Field": "10¹² Gauss", "Density": "10¹⁷ kg/m³" }
+      };
+      pulsarGroup.add(neutronCore);
+      interactiveObjects.push(neutronCore);
+
+      // Twin Relativistic Beams
+      const beamGeo = new THREE.ConeGeometry(2.8, 36, 32, 1, true);
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+
+      const beam1 = new THREE.Mesh(beamGeo, beamMat);
+      beam1.position.y = 18;
+      beam1.rotation.x = Math.PI;
+
+      const beam2 = new THREE.Mesh(beamGeo, beamMat);
+      beam2.position.y = -18;
+
+      const beamPivot = new THREE.Group();
+      beamPivot.rotation.z = 0.45;
+      beamPivot.add(beam1, beam2);
+      pulsarGroup.add(beamPivot);
+
+      regionGroup.add(pulsarGroup);
+      animatedItems.push({ mesh: beamPivot, rotSpeed: 0.18, axis: 'y' });
+
+      camera.position.set(0, 18, 68);
+      controls.target.set(0, 0, 0);
+    }
+
+    // --- REGION 4: TRAVERSABLE WORMHOLE ---
+    function buildWormhole() {
+      clearRegion();
+
+      const tunnelGroup = new THREE.Group();
+      const ringsCount = 26;
+
+      for (let i = 0; i < ringsCount; i++) {
+        const z = -i * 4;
+        const radius = 8 + Math.pow(Math.abs(i - ringsCount / 2) / 4, 2) * 1.4;
+        const torus = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, 0.14, 16, 64),
+          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xa855f7 : 0x38bdf8, transparent: true, opacity: 0.8 })
+        );
+        torus.position.z = z;
+        tunnelGroup.add(torus);
+        animatedItems.push({ mesh: torus, rotSpeed: (i % 2 === 0 ? 0.02 : -0.02), axis: 'z' });
+      }
+
+      // Clickable Core Portal
+      const portalCore = new THREE.Mesh(
+        new THREE.SphereGeometry(7.5, 32, 32),
+        new THREE.MeshBasicMaterial({ color: 0x7e22ce, wireframe: true })
+      );
+      portalCore.position.z = -48;
+      portalCore.userData = {
+        name: "Einstein-Rosen Bridge",
+        type: "Traversable Spacetime Wormhole",
+        desc: "A theoretical topological tunnel connecting two distant regions of spacetime, stabilized by exotic negative-energy matter.",
+        stats: { "Throat Radius": "7.5 Schwarzschild Units", "Traversal Time": "Near-Instantaneous", "Stability": "Exotic Matter Required", "Destination": "Andromeda / Exoplanets" },
+        isWormhole: true
+      };
+      tunnelGroup.add(portalCore);
+      interactiveObjects.push(portalCore);
+
+      regionGroup.add(tunnelGroup);
+      camera.position.set(0, 0, 22);
+      controls.target.set(0, 0, -48);
+    }
+
+    // --- REGION 5: GALAXIES & OBSERVABLE UNIVERSE ---
+    function buildUniverse() {
+      clearRegion();
+
+      function makeSpiralGalaxy(armCount, particleCount, radius, color1, color2) {
+        const geo = new THREE.BufferGeometry();
+        const pos = new Float32Array(particleCount * 3);
+        const col = new Float32Array(particleCount * 3);
+        const cIn = new THREE.Color(color1);
+        const cOut = new THREE.Color(color2);
+
+        for (let i = 0; i < particleCount; i++) {
+          const r = Math.random() * radius;
+          const spin = r * 0.22;
+          const armAngle = ((i % armCount) / armCount) * Math.PI * 2;
+          const randomOffset = (Math.random() - 0.5) * 1.4;
+
+          pos[i * 3] = Math.cos(spin + armAngle) * r + randomOffset;
+          pos[i * 3 + 1] = (Math.random() - 0.5) * (1.8 - r / radius);
+          pos[i * 3 + 2] = Math.sin(spin + armAngle) * r + randomOffset;
+
+          const mixed = cIn.clone().lerp(cOut, r / radius);
+          col[i * 3] = mixed.r;
+          col[i * 3 + 1] = mixed.g;
+          col[i * 3 + 2] = mixed.b;
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        return new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.45, vertexColors: true }));
+      }
+
+      // Milky Way
+      const milkyWay = makeSpiralGalaxy(4, 5000, 26, 0xfef08a, 0x38bdf8);
+      milkyWay.position.set(-22, 0, 0);
+      milkyWay.rotation.x = 0.45;
+      milkyWay.userData = {
+        name: "Milky Way Galaxy",
+        type: "Barred Spiral Galaxy",
+        desc: "Our home galaxy containing 100–400 billion stars and a supermassive black hole at its galactic center.",
+        stats: { "Diameter": "105,700 Light Years", "Stars": "~250 Billion", "Age": "13.6 Billion Yrs", "Local Group": "2nd Largest" }
+      };
+      regionGroup.add(milkyWay);
+      interactiveObjects.push(milkyWay);
+      animatedItems.push({ mesh: milkyWay, rotSpeed: 0.003, axis: 'y' });
+
+      // Andromeda Galaxy
+      const andromeda = makeSpiralGalaxy(4, 5000, 32, 0xfde047, 0xc084fc);
+      andromeda.position.set(34, 12, -25);
+      andromeda.rotation.x = -0.5;
+      andromeda.userData = {
+        name: "Andromeda Galaxy (M31)",
+        type: "Spiral Galaxy",
+        desc: "The nearest major galaxy to the Milky Way, approaching us at 110 km/s and set to merge in ~4.5 billion years.",
+        stats: { "Distance": "2.54 Million Light Years", "Diameter": "220,000 Light Years", "Stars": "~1 Trillion", "Collision": "In 4.5 Billion Yrs" }
+      };
+      regionGroup.add(andromeda);
+      interactiveObjects.push(andromeda);
+      animatedItems.push({ mesh: andromeda, rotSpeed: 0.0025, axis: 'y' });
+
+      camera.position.set(0, 42, 85);
+      controls.target.set(0, 0, 0);
+    }
+
+    // Initialize default view
+    buildSolarSystem();
+
+    // ==========================================
+    // 4. INTERACTION & RAYCASTING (TAP TO SELECT)
+    // ==========================================
+    const raycaster = new THREE.Raycaster();
+    raycaster.params.Points.threshold = 2.5;
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      if (dist > 6) return; // Ignore drags
+
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (hits.length > 0) {
+        selectCosmicObject(hits[0].object);
+      }
+    });
+
+    function selectCosmicObject(mesh) {
+      selectedMesh = mesh;
+      const d = mesh.userData;
+      if (!d || !d.name) return;
+
+      document.getElementById('obj-type').textContent = d.type;
+      document.getElementById('obj-name').textContent = d.name;
+      document.getElementById('obj-desc').textContent = d.desc;
+      document.getElementById('ai-response').style.display = 'none';
+      document.getElementById('ai-question').value = '';
+
+      document.getElementById('wormhole-action').style.display = d.isWormhole ? 'block' : 'none';
+
+      const grid = document.getElementById('obj-stats');
+      grid.innerHTML = '';
+      for (const [k, v] of Object.entries(d.stats || {})) {
+        grid.innerHTML += `<div class="stat-card"><div class="stat-label">${k}</div><div class="stat-val">${v}</div></div>`;
+      }
+
+      document.getElementById('info-drawer').classList.add('open');
+    }
+
+    function closeDrawer() {
+      selectedMesh = null;
+      document.getElementById('info-drawer').classList.remove('open');
+    }
+
+    // ==========================================
+    // 5. UI EVENT HANDLERS
+    // ==========================================
+    document.querySelectorAll('.region-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.region-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentRegion = btn.dataset.region;
+
+        if (currentRegion === 'solar') buildSolarSystem();
+        else if (currentRegion === 'exoplanets') buildExoplanets();
+        else if (currentRegion === 'exotic') buildExoticObjects();
+        else if (currentRegion === 'wormhole') buildWormhole();
+        else if (currentRegion === 'universe') buildUniverse();
+      });
+    });
+
+    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      closeDrawer();
+      controls.target.set(0, 0, 0);
+      camera.position.set(0, 45, 95);
+    });
+
+    document.getElementById('btn-play').addEventListener('click', (e) => {
+      isPlaying = !isPlaying;
+      e.target.textContent = isPlaying ? '⏸' : '▶';
+    });
+
+    document.getElementById('speed-slider').addEventListener('input', (e) => {
+      simSpeed = parseFloat(e.target.value);
+    });
+
+    document.getElementById('btn-orbits').addEventListener('click', (e) => {
+      showOrbits = !showOrbits;
+      e.target.classList.toggle('active', showOrbits);
+      e.target.textContent = `Orbits: ${showOrbits ? 'ON' : 'OFF'}`;
+      orbitLines.forEach(l => l.visible = showOrbits);
+    });
+
+    // Wormhole Warp Jump
+    document.getElementById('btn-jump-wormhole').addEventListener('click', () => {
+      const overlay = document.getElementById('warp-overlay');
+      overlay.classList.add('active');
+      setTimeout(() => {
+        const nextBtn = document.querySelector('[data-region="exoplanets"]');
+        nextBtn.click();
+        overlay.classList.remove('active');
+      }, 650);
+    });
+
+    // AI Astrophysicist Chat
+    document.getElementById('btn-ask-ai').addEventListener('click', async () => {
+      const q = document.getElementById('ai-question').value.trim();
+      if (!q || !selectedMesh) return;
+      const box = document.getElementById('ai-response');
+      box.style.display = 'block';
+      box.textContent = "🔭 Searching live astronomy data...";
+
+      const prompt = `You are an astrophysicist guide in a 3D space app. The user is inspecting "${selectedMesh.userData.name}" (${selectedMesh.userData.type}). Answer their question concisely (max 3-4 sentences) using up-to-date scientific facts: ${q}`;
+      const answer = await askGeminiWithSearch(prompt);
+      box.textContent = answer;
+    });
+
+    // Live Space News Feed
+    document.getElementById('btn-live-feed').addEventListener('click', async () => {
+      const modal = document.getElementById('live-modal');
+      const content = document.getElementById('live-feed-content');
+      modal.classList.add('open');
+      content.textContent = "🌐 Connecting to live NASA, JWST & astronomy feeds...";
+
+      const news = await askGeminiWithSearch("Give me 4 short bullet points of the latest real-world space, NASA, James Webb Telescope (JWST), exoplanet, or black hole discoveries right now.");
+      content.innerHTML = news.replace(/\n/g, '<br/>');
+    });
+
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      document.getElementById('live-modal').classList.remove('open');
+    });
+
+    // ==========================================
+    // 6. ANIMATION LOOP & RESIZE
+    // ==========================================
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (isPlaying) {
+        animatedItems.forEach(item => {
+          if (item.dist) {
+            item.angle += item.speed * simSpeed;
+            item.mesh.position.x = Math.cos(item.angle) * item.dist;
+            item.mesh.position.z = Math.sin(item.angle) * item.dist;
+          }
+          if (item.rotSpeed) {
+            const axis = item.axis || 'y';
+            item.mesh.rotation[axis] += item.rotSpeed * simSpeed;
+          }
+        });
+      }
+
+      // Smooth camera tracking when an object is tapped
+      if (selectedMesh) {
+        const targetPos = new THREE.Vector3();
+        selectedMesh.getWorldPosition(targetPos);
+        controls.target.lerp(targetPos, 0.08);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>

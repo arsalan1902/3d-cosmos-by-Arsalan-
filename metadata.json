@@ -1,0 +1,6 @@
+{
+  "name": "Cosmos 3D",
+  "description": "Interactive 3D deep space and universe explorer featuring the Solar System, exoplanets, black holes, pulsars, wormholes, galaxies, and an AI astrophysicist.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

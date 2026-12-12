@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">Cosmos 3D</string>
+    <string name="brand_badge_title">COSMOS 3D</string>
+    <string name="action_live_feed">Live Feed</string>
+    <string name="action_reset_camera">Reset</string>
+    <string name="cd_live_indicator">Live simulation active</string>
+    <string name="cd_live_feed_button">Open live space discoveries feed</string>
+    <string name="cd_reset_camera_button">Reset 3D camera view</string>
+    <string name="cd_play_pause_button">Play or pause orbital simulation</string>
+    <string name="cd_close_drawer">Close celestial object details</string>
+    <string name="cd_close_live_feed">Close live space feed</string>
+    <string name="cd_refresh_live_feed">Refresh live space discoveries</string>
+    <string name="cd_ask_ai_button">Send question to AI astrophysicist</string>
+    <string name="cd_toggle_labels">Toggle object labels</string>
+
+    <string name="region_solar">Solar System</string>
+    <string name="region_exoplanets">Exoplanets &amp; Stars</string>
+    <string name="region_exotic">Black Hole &amp; Pulsar</string>
+    <string name="region_wormhole">Wormhole Portal</string>
+    <string name="region_universe">Galaxies &amp; Universe</string>
+
+    <string name="control_speed_label">SPEED</string>
+    <string name="control_orbits_on">Orbits: ON</string>
+    <string name="control_orbits_off">Orbits: OFF</string>
+    <string name="hint_tap_object">Drag to orbit • Pinch to zoom • Tap any body to inspect</string>
+
+    <string name="wormhole_jump_cta">Enter Wormhole &amp; Warp Jump</string>
+    <string name="warp_overlay_status">ENGAGING EINSTEIN-ROSEN BRIDGE…</string>
+
+    <string name="ai_section_title">Ask AI Astrophysicist</string>
+    <string name="ai_section_badge">GEMINI AI</string>
+    <string name="ai_input_placeholder">Ask about gravity, atmosphere, or JWST findings…</string>
+    <string name="ai_ask_button">Ask</string>
+    <string name="ai_loading_status">Analyzing cosmic telemetry…</string>
+    <string name="ai_retry_button">Retry</string>
+
+    <string name="live_feed_title">Live Space &amp; NASA Discoveries</string>
+    <string name="live_feed_subtitle">Real-time highlights from NASA, JWST &amp; deep space observatories</string>
+    <string name="live_feed_loading">Connecting to NASA, JWST &amp; astronomy briefs…</string>
+    <string name="live_feed_refresh">Refresh Briefings</string>
+</resources>
